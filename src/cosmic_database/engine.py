@@ -539,7 +539,7 @@ def cli_parse_where_criterion(operand, operator: str, value:str):
 
         if value in ["null", "none", "None", "NULL"]:
             value = None
-        else:
+        elif value not in ["in_csv"]:
             assert operator not in ["is", "isnot"], f"Only use 'is' and 'isnot' to compare entities."
             value = value_conversions[value_type](value)
     return criterion_operations[operator](operand, value)
