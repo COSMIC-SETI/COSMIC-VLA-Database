@@ -320,7 +320,7 @@ def cli_add_engine_arguments(parser, add_scope_argument: bool = True, add_storag
         "--engine-configuration",
         type=str,
         default=os.environ.get("COSMICDB_CONFPATH", "/home/cosmic/conf/cosmicdb_v2.1_conf.yaml"),
-        help="The YAML file path containing the instantiation arguments for the SQLAlchemy.engine.url.URL instance specifying the database."
+        help="The YAML file path containing the instantiation arguments for the SQLAlchemy.engine.url.URL instance specifying the database. Also set by COSMICDB_CONFPATH env-var."
     )
     if add_scope_argument is not False:
         parser.add_argument(
@@ -423,7 +423,7 @@ criterion_operations = {
     "neq": lambda lhs, rhs: lhs != rhs,
     "not_in": lambda lhs, rhs: lhs.not_in(rhs),
     "in": lambda lhs, rhs: lhs.in_(rhs),
-    "in_csv": lambda lhs, rhs: lhs.in_(_in_csv_tolist(rhs)),
+    "in_csv": lambda lhs, rhs: lhs.in_(rhs),
     "like": lambda lhs, rhs: lhs.like(rhs),
     "ilike": lambda lhs, rhs: lhs.ilike(rhs),
     "contains": lambda lhs, rhs: lhs.contains(rhs),
@@ -539,9 +539,15 @@ def cli_parse_where_criterion(operand, operator: str, value:str):
 
         if value in ["null", "none", "None", "NULL"]:
             value = None
-        elif value not in ["in_csv"]:
+        else:
             assert operator not in ["is", "isnot"], f"Only use 'is' and 'isnot' to compare entities."
-            value = value_conversions[value_type](value)
+            if operator in ["in_csv"]:
+                value = [
+                    value_conversions[value_type](v)
+                    for v in _in_csv_tolist(value)
+                ]
+            else:
+                value = value_conversions[value_type](value)
     return criterion_operations[operator](operand, value)
 
 def cli_parse_where_arguments(entity_class_map, where_criteria: list):
